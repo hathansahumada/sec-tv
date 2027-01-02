@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEC - Clientes sin suministro</title>
+<style>
+  html,body{margin:0;height:100%;background:#0E1937;overflow:hidden;font-family:Arial,sans-serif}
+  #img{position:fixed;inset:0;width:100%;height:100%;object-fit:contain}
+  #aviso{display:none;position:fixed;right:12px;bottom:10px;background:#f4a261;color:#1d3557;
+         padding:6px 14px;border-radius:6px;font-size:18px;font-weight:bold}
+  #cargando{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;color:#e8edf8}
+</style>
+</head>
+<body>
+<div id="cargando">Cargando captura de la SEC…</div>
+<img id="img" alt="">
+<div id="aviso"></div>
+<script>
+(function(){
+  var MINUTOS = 3;          // cada cuántos minutos busca una captura nueva
+  var ATRASO  = 45;         // minutos sin captura nueva para mostrar el aviso
+  var img = document.getElementById('img'), aviso = document.getElementById('aviso');
+
+  function actualizar(){
+    var t = Date.now();
+    var nueva = new Image();
+    nueva.onload = function(){
+      img.src = nueva.src;
+      document.getElementById('cargando').style.display = 'none';
+    };
+    nueva.src = 'sec.jpg?t=' + t;                    // evita que la TV use la imagen guardada
+    var x = new XMLHttpRequest();
+    x.open('GET', 'sec.json?t=' + t);
+    x.onload = function(){
+      try{
+        var d = JSON.parse(x.responseText);
+        var min = (Date.now() - new Date(d.captura).getTime()) / 60000;
+        if (min > ATRASO){ aviso.textContent = 'Captura atrasada: ' + d.hora; aviso.style.display = 'block'; }
+        else aviso.style.display = 'none';
+      }catch(e){}
+    };
+    x.send();
+  }
+  actualizar();
+  setInterval(actualizar, MINUTOS*60*1000);
+
+  // Mantener la pantalla encendida (Chrome, Edge, Samsung Internet; en otras TV no hace nada)
+  function pedirLock(){
+    try{ if('wakeLock' in navigator){ navigator.wakeLock.request('screen').catch(function(){}); } }catch(e){}
+  }
+  pedirLock();
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') pedirLock(); });
+
+  // Recarga completa una vez al día
+  setTimeout(function(){ location.reload(); }, 24*60*60*1000);
+})();
+</script>
+</body>
+</html>
